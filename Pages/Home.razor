@@ -1,0 +1,112 @@
+﻿@page "/"
+@using RG_Course4_Blazor.Models
+@using RG_Course4_Blazor.Services
+@inject ITaskService TaskService
+
+<div class="page-container">
+
+    <header class="site-header">
+        <h1>RG Task Manager</h1>
+    </header>
+
+    <div class="content-wrapper">
+
+        <div class="card add-task-card p-4 mb-4">
+            <h4 class="text-center mb-3">Add New Task</h4>
+
+            <EditForm Model="newTask" OnValidSubmit="AddTask">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="mb-3">
+                    <label class="form-label">Task Name</label>
+                    <InputText class="form-control" @bind-Value="newTask.Name" />
+                    <ValidationMessage For="@(() => newTask.Name)" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <InputTextArea class="form-control" @bind-Value="newTask.Description" />
+                    <ValidationMessage For="@(() => newTask.Description)" />
+                </div>
+
+                <button class="btn-modern btn-modern-primary w-100" type="submit">
+                    Add Task
+                </button>
+            </EditForm>
+        </div>
+
+        @if (tasks is null)
+        {
+            <p>Loading tasks...</p>
+        }
+        else if (tasks.Count == 0)
+        {
+            <p>No tasks yet. Add one above.</p>
+        }
+        else
+        {
+            <table class="table task-table mt-3">
+                <thead>
+                    <tr>
+                        <th style="width: 20%">Task</th>
+                        <th style="width: 50%">Description</th>
+                        <th style="width: 15%">Completed</th>
+                        <th style="width: 15%">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var task in tasks)
+                    {
+                        <tr class="task-row">
+                            <td><strong>@task.Name</strong></td>
+                            <td>@task.Description</td>
+                            <td>
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       checked="@task.IsCompleted"
+                                       @onclick="() => ToggleCompleted(task)" />
+                            </td>
+                            <td>
+                                <button class="btn-modern btn-modern-danger btn-sm"
+                                        @onclick="() => DeleteTask(task.Id)">
+                                    Delete
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+        }
+    </div>
+</div>
+
+@code {
+    private List<TaskItem>? tasks;
+    private TaskItem newTask = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        tasks = await TaskService.GetTasksAsync();
+    }
+
+    private async Task AddTask()
+    {
+        await TaskService.AddTaskAsync(newTask);
+        newTask = new TaskItem();
+        tasks = await TaskService.GetTasksAsync();
+    }
+
+    private async Task ToggleCompleted(TaskItem task)
+    {
+        task.IsCompleted = !task.IsCompleted;
+        await TaskService.UpdateTaskAsync(task);
+    }
+
+    private async Task DeleteTask(int id)
+    {
+        await TaskService.DeleteTaskAsync(id);
+        tasks = await TaskService.GetTasksAsync();
+    }
+}
